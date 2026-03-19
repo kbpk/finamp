@@ -1283,6 +1283,22 @@ class DownloadsService {
     );
   }
 
+  Future<void> addDefaultTrackInfoDownload() async {
+    String? downloadLocation = FinampSettingsHelper.finampSettings.defaultDownloadLocation;
+    if (!FinampSettingsHelper.finampSettings.downloadLocationsMap.containsKey(downloadLocation)) {
+      downloadLocation = null;
+    }
+    downloadLocation ??= FinampSettingsHelper.finampSettings.internalTrackDir.id;
+
+    await addDownload(
+      stub: DownloadStub.fromFinampCollection(FinampCollection(type: FinampCollectionType.allTracksMetadata)),
+      transcodeProfile: DownloadProfile(
+        transcodeCodec: FinampTranscodingCodec.original,
+        downloadLocationId: downloadLocation,
+      ),
+    );
+  }
+
   /// Gets an item which requires the given stub to be downloaded.  Used in
   /// DownloadButton tooltip for incidental downloads.
   DownloadStub? getFirstRequiringItem(DownloadStub stub) {
@@ -1372,6 +1388,7 @@ class DownloadsService {
     bool nullableViewFilters = true,
     bool onlyFavorites = false,
     BaseItemDto? genreFilter,
+    bool includeMetadataOnly = false,
   }) {
     List<int> favoriteIds = [];
     if (onlyFavorites) {
@@ -1382,8 +1399,11 @@ class DownloadsService {
         .typeEqualTo(DownloadItemType.track)
         .filter()
         .group(
-          (q) =>
-              q.stateEqualTo(DownloadItemState.complete).or().stateEqualTo(DownloadItemState.needsRedownloadComplete),
+          (q) => q
+              .stateEqualTo(DownloadItemState.complete)
+              .or()
+              .stateEqualTo(DownloadItemState.needsRedownloadComplete)
+              .optional(includeMetadataOnly, (q) => q.or().stateEqualTo(DownloadItemState.notDownloaded)),
         )
         .optional(onlyFavorites, (q) => q.anyOf(favoriteIds, (q, v) => q.isarIdEqualTo(v)))
         .optional(nameFilter != null, (q) => q.nameContains(nameFilter!, caseSensitive: false))

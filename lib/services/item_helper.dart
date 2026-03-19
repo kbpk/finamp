@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:collection/collection.dart';
 import 'package:finamp/components/MusicScreen/music_screen_tab_view.dart';
 import 'package:finamp/components/global_snackbar.dart';
@@ -68,9 +66,8 @@ Future<List<BaseItemDto>> loadChildTracksFromBaseItem({required BaseItemDto base
         newItemsFuture = jellyfinApiHelper.getItems(
           parentItem: finampUserHelper.currentUser?.currentView,
           includeItemTypes: [BaseItemDtoType.track.jellyfinName].join(","),
-          limit: FinampSettingsHelper.finampSettings.trackShuffleItemCount,
           genreFilter: baseItem,
-          sortBy: "Random", // important, as we load limited tracks and otherwise would always get the same
+          sortBy: "Random",
         );
         break;
       default:
@@ -135,9 +132,6 @@ Future<List<BaseItemDto>?> loadChildTracksOffline({
         nullableViewFilters: settings.showDownloadsWithUnknownLibrary,
       )).map((e) => e.baseItem!).toList();
       items.shuffle();
-      if (items.length - 1 > settings.trackShuffleItemCount) {
-        items = items.sublist(0, settings.trackShuffleItemCount);
-      }
       break;
     case BaseItemDtoType.playlist:
       items = await GetIt.instance<ProviderContainer>()
@@ -170,11 +164,9 @@ Future<List<BaseItemDto>> loadChildTracksFromShuffledGenreAlbums({required BaseI
 
   List<BaseItemDto> newItems = [];
 
-  // We fetch as many albums as the track limit allows (just in case there are only singles)
-  // but we have to apply a fixed upper limit of 200 albums as we could get
+  // We apply a fixed upper limit of 200 albums as we could get
   // a 414 error (request uri too long) in step 2 (fetching the tracks) otherwise.
-  final albumLimit = min(settings.trackShuffleItemCount, 200);
-  int totalTrackLimit = settings.trackShuffleItemCount;
+  const albumLimit = 200;
 
   if (settings.isOffline) {
     // Offline Mode
@@ -192,18 +184,9 @@ Future<List<BaseItemDto>> loadChildTracksFromShuffledGenreAlbums({required BaseI
 
     // Load Tracks of Albums
     for (final album in genreAlbums) {
-      // We stop if the totalTrackLimit is reached
-      if (totalTrackLimit <= 0) break;
-
       List<BaseItemDto> playableAlbumTracks = await downloadsService.getCollectionTracks(album, playable: true);
       if (playableAlbumTracks.isEmpty) continue;
-
-      // We don't add the album if it would exceed the totalTrackLimit
-      if (totalTrackLimit - playableAlbumTracks.length < 0) break;
-
-      // Add the tracks and decrease the total limit
       newItems.addAll(playableAlbumTracks);
-      totalTrackLimit -= playableAlbumTracks.length;
     }
   } else {
     // Online Mode
@@ -225,24 +208,9 @@ Future<List<BaseItemDto>> loadChildTracksFromShuffledGenreAlbums({required BaseI
           albumIds: albumIds,
           includeItemTypes: [BaseItemDtoType.track.jellyfinName].join(","),
           sortBy: "Album,ParentIndexNumber,IndexNumber,SortName",
-          // here we fetch one additional track to later check if the last album fits perfectly in the limit or if it exceeds it and has to be removed:
-          limit: totalTrackLimit + 1,
         ) ??
         [];
 
-    // Check if we exceeded the totalTrackLimit
-    if (newAlbumTracks.length > totalTrackLimit) {
-      final trimmedAlbumIds = List<BaseItemId>.from(albumIds);
-
-      while (newAlbumTracks.length > totalTrackLimit && trimmedAlbumIds.isNotEmpty) {
-        // Get the last albumId
-        final lastAlbumId = trimmedAlbumIds.removeLast();
-        // Remove all tracks that belong to this album
-        newAlbumTracks.removeWhere((track) => track.albumId == lastAlbumId);
-      }
-    }
-
-    // Add the tracks and decrease the total limit
     newItems.addAll(newAlbumTracks);
   }
 

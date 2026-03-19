@@ -22,34 +22,39 @@ class AudioServiceHelper {
   Future<void> shuffleAll({required bool onlyShowFavorites, BaseItemDto? genreFilter}) async {
     List<jellyfin_models.BaseItemDto>? items;
 
-    if (FinampSettingsHelper.finampSettings.isOffline) {
-      // If offline, get a shuffled list of tracks from _downloadsHelper.
-      // This is a bit inefficient since we have to get all of the tracks and
-      // shuffle them before making a sublist, but I couldn't think of a better
-      // way.
-      items = (await _isarDownloader.getAllTracks(
-        viewFilter: _finampUserHelper.currentUser?.currentView?.id,
-        genreFilter: genreFilter,
-        onlyFavorites: onlyShowFavorites,
-        nullableViewFilters: FinampSettingsHelper.finampSettings.showDownloadsWithUnknownLibrary,
-      )).map((e) => e.baseItem!).toList();
-      items.shuffle();
-      if (items.length - 1 > FinampSettingsHelper.finampSettings.trackShuffleItemCount) {
-        items = items.sublist(0, FinampSettingsHelper.finampSettings.trackShuffleItemCount);
-      }
-    } else {
-      // If online, get all audio items from the user's view
+    // Try Isar first (works both online and offline).
+    // Online: includeMetadataOnly=true to get synced-but-not-downloaded tracks.
+    // Offline: includeMetadataOnly=false (only playable downloaded tracks).
+    final isarTracks = await _isarDownloader.getAllTracks(
+      viewFilter: _finampUserHelper.currentUser?.currentView?.id,
+      onlyFavorites: onlyShowFavorites,
+      nullableViewFilters: FinampSettingsHelper.finampSettings.showDownloadsWithUnknownLibrary,
+      includeMetadataOnly: !FinampSettingsHelper.finampSettings.isOffline,
+    );
+    items = isarTracks.map((e) => e.baseItem!).toList();
+
+    // Genre filter applied in Dart (metadata-only tracks don't have info links)
+    if (genreFilter != null) {
+      items = items
+          .where((item) => item.genreItems?.any((g) => g.id == genreFilter.id) == true)
+          .toList();
+    }
+
+    // Fallback: if Isar is empty (sync not done yet), hit the API
+    if (items.isEmpty && !FinampSettingsHelper.finampSettings.isOffline) {
       items = await _jellyfinApiHelper.getItems(
         parentItem: _finampUserHelper.currentUser!.currentView,
         includeItemTypes: "Audio",
         filters: onlyShowFavorites ? "IsFavorite" : null,
-        limit: FinampSettingsHelper.finampSettings.trackShuffleItemCount,
         sortBy: "Random",
+        limit: QueueService.maxInitialQueueItems,
         genreFilter: genreFilter,
       );
     }
 
-    if (items != null) {
+    if (items != null && items.isNotEmpty) {
+      items.shuffle();
+
       QueueItemSource source = (genreFilter != null)
           ? QueueItemSource(
               type: QueueItemSourceType.genre,

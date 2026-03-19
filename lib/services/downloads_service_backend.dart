@@ -1044,7 +1044,8 @@ class DownloadsSyncService {
         try {
           if (asRequired) {
             orderedChildItems = await _getFinampCollectionChildren(parent);
-            if (parent.finampCollection!.type == FinampCollectionType.allPlaylistsMetadata) {
+            if (parent.finampCollection!.type == FinampCollectionType.allPlaylistsMetadata ||
+                parent.finampCollection!.type == FinampCollectionType.allTracksMetadata) {
               infoChildren.addAll(orderedChildItems);
             } else {
               requiredChildren.addAll(orderedChildItems);
@@ -1382,6 +1383,27 @@ class DownloadsSyncService {
         case FinampCollectionType.allPlaylists:
         case FinampCollectionType.allPlaylistsMetadata:
           outputItems = await _jellyfinApiData.getItems(includeItemTypes: "Playlist", fields: fields) ?? [];
+        case FinampCollectionType.allTracksMetadata:
+          final firstBatch = await _jellyfinApiData.getItemsWithTotalRecordCount(
+            includeItemTypes: "Audio",
+            sortBy: "SortName",
+            startIndex: 0,
+            limit: 500,
+            fields: fields,
+          );
+          outputItems = List<BaseItemDto>.from(firstBatch.items ?? []);
+          final total = firstBatch.totalRecordCount ?? 0;
+          for (int offset = 500; offset < total; offset += 500) {
+            final batch = await _jellyfinApiData.getItems(
+              includeItemTypes: "Audio",
+              sortBy: "SortName",
+              startIndex: offset,
+              limit: 500,
+              fields: fields,
+            );
+            if (batch == null || batch.isEmpty) break;
+            outputItems.addAll(batch);
+          }
         case FinampCollectionType.latest5Albums:
           outputItems =
               await _jellyfinApiData.getLatestItems(includeItemTypes: "MusicAlbum", limit: 5, fields: fields) ?? [];

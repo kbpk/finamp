@@ -282,6 +282,9 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
         hasDownloadedPlaylistInfo: fields[74] == null
             ? false
             : fields[74] as bool,
+        hasDownloadedTrackInfo: fields[146] == null
+            ? false
+            : fields[146] as bool,
         transcodingStreamingFormat: fields[75] == null
             ? FinampTranscodingStreamingFormat.aacFragmentedMp4
             : fields[75] as FinampTranscodingStreamingFormat,
@@ -468,7 +471,7 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
   @override
   void write(BinaryWriter writer, FinampSettings obj) {
     writer
-      ..writeByte(139)
+      ..writeByte(140)
       ..writeByte(0)
       ..write(obj.isOffline)
       ..writeByte(1)
@@ -746,7 +749,9 @@ class FinampSettingsAdapter extends TypeAdapter<FinampSettings> {
       ..writeByte(144)
       ..write(obj.multichannelHandlingSetting)
       ..writeByte(145)
-      ..write(obj.previousTracksPersistenceMode);
+      ..write(obj.previousTracksPersistenceMode)
+      ..writeByte(146)
+      ..write(obj.hasDownloadedTrackInfo);
   }
 
   @override
@@ -8925,6 +8930,7 @@ const _$FinampCollectionTypeEnumMap = {
   FinampCollectionType.latest5Albums: 'latest5Albums',
   FinampCollectionType.libraryImages: 'libraryImages',
   FinampCollectionType.allPlaylistsMetadata: 'allPlaylistsMetadata',
+  FinampCollectionType.allTracksMetadata: 'allTracksMetadata',
   FinampCollectionType.collectionWithLibraryFilter:
       'collectionWithLibraryFilter',
 };

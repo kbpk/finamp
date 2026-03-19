@@ -170,6 +170,7 @@ class DefaultSettings {
   static const keepScreenOnOption = KeepScreenOnOption.whileLyrics;
   static const keepScreenOnWhilePluggedIn = false;
   static const hasDownloadedPlaylistInfo = false;
+  static const hasDownloadedTrackInfo = false;
   static const transcodingStreamingFormat = FinampTranscodingStreamingFormat.aacFragmentedMp4;
   static const featureChipsConfiguration = FinampFeatureChipsConfiguration(
     enabled: true,
@@ -339,6 +340,7 @@ class FinampSettings {
     this.featureChipsConfiguration = DefaultSettings.featureChipsConfiguration,
     this.showCoversOnAlbumScreen = DefaultSettings.showCoversOnAlbumScreen,
     this.hasDownloadedPlaylistInfo = DefaultSettings.hasDownloadedPlaylistInfo,
+    this.hasDownloadedTrackInfo = DefaultSettings.hasDownloadedTrackInfo,
     this.transcodingStreamingFormat = DefaultSettings.transcodingStreamingFormat,
     this.downloadSizeWarningCutoff = DefaultSettings.downloadSizeWarningCutoff,
     this.allowDeleteFromServer = DefaultSettings.allowDeleteFromServer,
@@ -623,6 +625,9 @@ class FinampSettings {
 
   @HiveField(74, defaultValue: DefaultSettings.hasDownloadedPlaylistInfo)
   bool hasDownloadedPlaylistInfo;
+
+  @HiveField(146, defaultValue: DefaultSettings.hasDownloadedTrackInfo)
+  bool hasDownloadedTrackInfo;
 
   @HiveField(75, defaultValue: DefaultSettings.transcodingStreamingFormat)
   FinampTranscodingStreamingFormat transcodingStreamingFormat;
@@ -2577,6 +2582,7 @@ enum FinampCollectionType {
   latest5Albums(true),
   libraryImages(false),
   allPlaylistsMetadata(false),
+  allTracksMetadata(false),
   collectionWithLibraryFilter(true);
 
   const FinampCollectionType(this.hasAudio);
@@ -2608,6 +2614,7 @@ class FinampCollection {
     FinampCollectionType.latest5Albums => "5 Latest Albums",
     FinampCollectionType.libraryImages => "Cache Library Images:${library!.id}",
     FinampCollectionType.allPlaylistsMetadata => "All Playlists Metadata",
+    FinampCollectionType.allTracksMetadata => "All Tracks Metadata",
     FinampCollectionType.collectionWithLibraryFilter => "Collection with Library Filter:${library!.id}:${item!.id}",
   };
 
@@ -2619,6 +2626,9 @@ class FinampCollection {
     FinampCollectionType.allPlaylistsMetadata => AppLocalizations.of(
       context,
     )!.finampCollectionNames("allPlaylistsMetadata"),
+    FinampCollectionType.allTracksMetadata => AppLocalizations.of(
+      context,
+    )!.finampCollectionNames("allTracksMetadata"),
     FinampCollectionType.collectionWithLibraryFilter => item!.name ?? "Unkown Item",
   };
 

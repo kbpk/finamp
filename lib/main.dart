@@ -250,6 +250,15 @@ Future<void> _setupDownloadsHelper() async {
       FinampSetters.setHasDownloadedPlaylistInfo(true);
     });
   }
+
+  if (!FinampSettingsHelper.finampSettings.hasDownloadedTrackInfo) {
+    GetIt.instance<FinampUserHelper>().runUserHook(() async {
+      await downloadsService.addDefaultTrackInfoDownload().catchError((Object e) {
+        _mainLog.severe("Failed to download track metadata: $e");
+      });
+      FinampSetters.setHasDownloadedTrackInfo(true);
+    });
+  }
 }
 
 Future<void> _setupPlayOnService() async {

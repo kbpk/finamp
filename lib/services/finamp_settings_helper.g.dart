@@ -611,6 +611,14 @@ extension FinampSetters on FinampSettingsHelper {
     ).put("FinampSettings", finampSettingsTemp);
   }
 
+  static void setHasDownloadedTrackInfo(bool newHasDownloadedTrackInfo) {
+    FinampSettings finampSettingsTemp = FinampSettingsHelper.finampSettings;
+    finampSettingsTemp.hasDownloadedTrackInfo = newHasDownloadedTrackInfo;
+    Hive.box<FinampSettings>(
+      "FinampSettings",
+    ).put("FinampSettings", finampSettingsTemp);
+  }
+
   static void setTranscodingStreamingFormat(
     FinampTranscodingStreamingFormat newTranscodingStreamingFormat,
   ) {
@@ -1485,6 +1493,8 @@ extension FinampSettingsProviderSelectors on StreamProvider<FinampSettings> {
       finampSettingsProvider.select(
         (value) => value.requireValue.hasDownloadedPlaylistInfo,
       );
+  ProviderListenable<bool> get hasDownloadedTrackInfo => finampSettingsProvider
+      .select((value) => value.requireValue.hasDownloadedTrackInfo);
   ProviderListenable<FinampTranscodingStreamingFormat>
   get transcodingStreamingFormat => finampSettingsProvider.select(
     (value) => value.requireValue.transcodingStreamingFormat,
